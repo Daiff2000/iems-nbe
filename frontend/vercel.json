@@ -1,0 +1,69 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "rewrites": [
+    {
+      "source": "/home.html",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/dashboard.html",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/admin-employees.html",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/admin-import.html",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/admin-manual-entry.html",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/reports.html",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/audit-logs.html",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/themes.html",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/employees-current.html",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/employees-left.html",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/employees-new.html",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/employee.html",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/missing-data.html",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/requests.html",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/settings.html",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/((?!assets/|.*\\..*).*)",
+      "destination": "/index.html"
+    }
+  ]
+}
