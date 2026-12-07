@@ -1,6 +1,6 @@
 # IEMS — Vercel Edition
 
-Single Vercel deployment:
+Vercel multi-service deployment (`backend` + `frontend`, see `vercel.json`):
 
 - React + Vite frontend (`frontend/`)
 - Express 5 API running as a Vercel Node Function (`api/index.js` -> `backend/server.js`)
