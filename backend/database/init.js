@@ -102,13 +102,40 @@ async function ensureDatabase() {
   if (initializationPromise) return initializationPromise;
   initializationPromise = (async () => {
     if (!process.env.DATABASE_URL) throw new Error('DATABASE_URL is required.');
+    const bootstrap = fs.readFileSync(path.join(__dirname, 'bootstrap.sql'), 'utf8');
+    const version = require('node:crypto').createHash('sha256').update(bootstrap).digest('hex');
+
+    // Fast path: the schema was already applied by an earlier cold start. Most requests
+    // must never re-run ~85 DDL statements (they take table locks and hit the statement
+    // timeout when several serverless instances start at once).
+    const isCurrent = async (client) => {
+      const r = await client.query(
+        "SELECT to_regclass('public.iems_schema_version') AS t");
+      if (!r.rows[0].t) return false;
+      const v = await client.query('SELECT 1 FROM iems_schema_version WHERE version = $1', [version]);
+      return v.rowCount > 0;
+    };
+
     const client = await pool.connect();
     try {
-      await client.query('SELECT pg_advisory_lock(82736451)');
-      const bootstrap = fs.readFileSync(path.join(__dirname, 'bootstrap.sql'), 'utf8');
-      await client.query(bootstrap);
+      if (await isCurrent(client)) return;
+      await client.query('BEGIN');
+      try {
+        // SET LOCAL + xact lock are safe behind connection poolers (no session state).
+        await client.query("SET LOCAL statement_timeout = '55s'");
+        await client.query('SELECT pg_advisory_xact_lock(82736451)');
+        await client.query('CREATE TABLE IF NOT EXISTS iems_schema_version (version TEXT PRIMARY KEY, applied_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP)');
+        if (!(await isCurrent(client))) {
+          await client.query(bootstrap);
+          await client.query('DELETE FROM iems_schema_version');
+          await client.query('INSERT INTO iems_schema_version (version) VALUES ($1)', [version]);
+        }
+        await client.query('COMMIT');
+      } catch (err) {
+        try { await client.query('ROLLBACK'); } catch (_) {}
+        throw err;
+      }
     } finally {
-      try { await client.query('SELECT pg_advisory_unlock(82736451)'); } catch (_) {}
       client.release();
     }
   })().catch(err => { initializationPromise = null; throw err; });
